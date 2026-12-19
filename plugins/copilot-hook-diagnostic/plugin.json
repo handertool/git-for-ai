@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "git-for-ai-hook-diagnostic",
+  "version": "0.1.0",
+  "description": "Diagnostic only: records hook event names without reading hook input."
+}

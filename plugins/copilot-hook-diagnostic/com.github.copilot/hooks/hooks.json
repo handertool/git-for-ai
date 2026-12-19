@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "hooks": {
+    "agentStop": [
+      {
+        "type": "command",
+        "bash": "probe_path=\"$(git rev-parse --git-path git-for-ai-hook-probe.log)\" && printf 'agentStop\\n' >> \"$probe_path\"",
+        "powershell": "$probePath = git rev-parse --git-path git-for-ai-hook-probe.log; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; Add-Content -Path $probePath -Value 'agentStop'",
+        "cwd": ".",
+        "timeoutSec": 5
+      }
+    ]
+  }
+}

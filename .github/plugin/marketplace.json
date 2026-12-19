@@ -1,0 +1,24 @@
+{
+  "name": "git-for-ai-development",
+  "owner": {
+    "name": "Git for AI"
+  },
+  "metadata": {
+    "description": "Development plugins for Git for AI",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "git-for-ai",
+      "description": "On-demand checkpoint and history actions for local repositories.",
+      "version": "0.1.0",
+      "source": "plugins/git-for-ai"
+    },
+    {
+      "name": "git-for-ai-hook-diagnostic",
+      "description": "Checks whether the Copilot app runs a plugin hook after each completed iteration.",
+      "version": "0.1.0",
+      "source": "plugins/copilot-hook-diagnostic"
+    }
+  ]
+}
