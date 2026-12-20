@@ -7,6 +7,8 @@ description: Use when the user explicitly asks to create or inspect Git for AI c
 
 Run these actions only when the user explicitly requests one. Never create checkpoints automatically after edits, tool use, or a response.
 
+Automatic Copilot App capture is not active in this plugin. Do not imply that a checkpoint is created after a response. The CLI's `--if-changed` option is only a helper for a separately verified integration; do not add it to an explicit checkpoint request unless the user asks for conditional capture.
+
 ## Check prerequisites
 
 Use the Copilot App's repository command execution in the intended repository. Confirm the working directory is inside the intended Git repository with `git rev-parse --show-toplevel`, and confirm `git-for-ai` is installed and reachable from that environment. If the session is cloud-based, non-local, or cannot execute local repository commands, do not assume it can access the user's local repository or CLI. Report the missing prerequisite and do not claim the action succeeded.
