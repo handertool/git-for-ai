@@ -70,9 +70,11 @@ func printCheckpointUsage(out io.Writer) {
 	fmt.Fprintln(out, `Usage: git-for-ai checkpoint <command> [options]
 
 Commands:
-  create [--source label] [--session-id id]  Save the current repository state as a checkpoint
-  list                                      List saved checkpoints
-  diff                                      Compare two checkpoints`)
+  create [--source label] [--session-id id] [--if-changed]  Save current repository state as a checkpoint
+  list                                                     List saved checkpoints
+  diff                                                     Compare two checkpoints
+
+Use --if-changed to skip creating a checkpoint when the snapshot tree matches its baseline.`)
 }
 
 func printBranchUsage(out io.Writer) {

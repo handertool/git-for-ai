@@ -22,6 +22,17 @@ func TestHelpListsTopLevelCommands(t *testing.T) {
 	}
 }
 
+func TestCheckpointHelpDocumentsConditionalCapture(t *testing.T) {
+	cmd := exec.Command("go", "run", ".", "checkpoint", "--help")
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("checkpoint help failed: %v\n%s", err, output)
+	}
+	if !strings.Contains(string(output), "--if-changed") {
+		t.Fatalf("checkpoint help does not describe conditional capture:\n%s", output)
+	}
+}
+
 func TestCheckpointCreateRejectsNonGitDirectory(t *testing.T) {
 	binary := buildCLI(t)
 
@@ -129,6 +140,95 @@ func TestCheckpointCreateRejectsSessionIDsWithControlCharacters(t *testing.T) {
 	}
 	if got := runCLI(t, binary, root, "checkpoint", "list"); got != "No checkpoints.\n" {
 		t.Fatalf("rejected session ID created a checkpoint:\n%s", got)
+	}
+}
+
+func TestCheckpointCreateIfChangedSkipsRepositoryMatchingHead(t *testing.T) {
+	root := newCommittedTestRepository(t)
+	binary := buildCLI(t)
+
+	output := runCLI(t, binary, root, "checkpoint", "create", "--if-changed", "--source", "automatic", "--session-id", "session-42")
+	if output != "Repository unchanged; no checkpoint created.\n" {
+		t.Fatalf("unchanged repository output = %q", output)
+	}
+	if got := runCLI(t, binary, root, "checkpoint", "list"); got != "No checkpoints.\n" {
+		t.Fatalf("unchanged repository created a checkpoint:\n%s", got)
+	}
+}
+
+func TestCheckpointCreateIfChangedCapturesChangedTreeOnce(t *testing.T) {
+	root := newCommittedTestRepository(t)
+	binary := buildCLI(t)
+	writeTestFile(t, root, "tracked.txt", "completed response state\n")
+
+	firstOutput := runCLI(t, binary, root, "checkpoint", "create", "--if-changed", "--source", "automatic", "--session-id", "session-42")
+	firstID := strings.TrimSpace(firstOutput)
+	if !checkpointIDPattern.MatchString(firstID) {
+		t.Fatalf("changed repository returned checkpoint ID %q", firstID)
+	}
+	metadata := runGit(t, root, "show", "-s", "--format=%B", "refs/git-for-ai/checkpoints/"+firstID)
+	for _, field := range []string{"Source: automatic", "Session-ID: session-42"} {
+		if !strings.Contains(metadata, field) {
+			t.Errorf("checkpoint metadata is missing %q:\n%s", field, metadata)
+		}
+	}
+
+	output := runCLI(t, binary, root, "checkpoint", "create", "--if-changed", "--source", "automatic", "--session-id", "session-42")
+	if output != "Repository unchanged; no checkpoint created.\n" {
+		t.Fatalf("duplicate unchanged response output = %q", output)
+	}
+	list := runCLI(t, binary, root, "checkpoint", "list")
+	if strings.Count(list, firstID) != 1 {
+		t.Fatalf("unchanged second response created another checkpoint:\n%s", list)
+	}
+}
+
+func TestCheckpointCreateIfChangedUsesManualCheckpointAsBaseline(t *testing.T) {
+	root := newCommittedTestRepository(t)
+	binary := buildCLI(t)
+	manualID := createTestCheckpointWithSession(t, binary, root, "manual baseline\n", "session-42")
+
+	output := runCLI(t, binary, root, "checkpoint", "create", "--if-changed", "--source", "automatic", "--session-id", "session-42")
+	if output != "Repository unchanged; no checkpoint created.\n" {
+		t.Fatalf("unchanged response after manual checkpoint output = %q", output)
+	}
+	list := runCLI(t, binary, root, "checkpoint", "list")
+	if strings.Count(list, manualID) != 1 {
+		t.Fatalf("automatic no-op changed the manual checkpoint history:\n%s", list)
+	}
+}
+
+func TestCheckpointCreateIfChangedIgnoresBranchOnlyChange(t *testing.T) {
+	root := newCommittedTestRepository(t)
+	binary := buildCLI(t)
+	checkpointID := createTestCheckpointWithSession(t, binary, root, "checkpoint state\n", "session-42")
+	checkpointCommit := runGit(t, root, "rev-parse", "refs/git-for-ai/checkpoints/"+checkpointID)
+	runGit(t, root, "branch", "same-state", checkpointCommit)
+	runGit(t, root, "checkout", "-f", "-q", "same-state")
+
+	output := runCLI(t, binary, root, "checkpoint", "create", "--if-changed", "--source", "automatic", "--session-id", "session-42")
+	if output != "Repository unchanged; no checkpoint created.\n" {
+		t.Fatalf("branch-only change output = %q", output)
+	}
+	list := runCLI(t, binary, root, "checkpoint", "list")
+	if strings.Count(list, checkpointID) != 1 {
+		t.Fatalf("branch-only change created another checkpoint:\n%s", list)
+	}
+}
+
+func TestCheckpointCreateIfChangedIgnoresBranchRenameWithUnchangedTree(t *testing.T) {
+	root := newCommittedTestRepository(t)
+	binary := buildCLI(t)
+	checkpointID := createTestCheckpointWithSession(t, binary, root, "checkpoint state\n", "session-42")
+	runGit(t, root, "branch", "-m", "renamed")
+
+	output := runCLI(t, binary, root, "checkpoint", "create", "--if-changed", "--source", "automatic", "--session-id", "session-42")
+	if output != "Repository unchanged; no checkpoint created.\n" {
+		t.Fatalf("branch rename with unchanged tree output = %q", output)
+	}
+	list := runCLI(t, binary, root, "checkpoint", "list")
+	if strings.Count(list, checkpointID) != 1 {
+		t.Fatalf("branch rename with unchanged tree created another checkpoint:\n%s", list)
 	}
 }
 

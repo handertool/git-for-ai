@@ -20,9 +20,13 @@ The plugin SHALL run a local CLI action only when the current session can access
 - **WHEN** the current session cannot access the intended Git repository or executable
 - **THEN** the plugin reports that the action could not run and makes no checkpoint or success claim
 
-### Requirement: Do not imply automatic capture or invent session identity
-On-demand actions SHALL NOT depend on an iteration hook or infer a stable session ID; checkpoint creation without a verified or explicitly provided stable ID SHALL use the CLI's unattributed behavior.
+### Requirement: Keep on-demand actions available independently from automatic capture
+On-demand actions SHALL NOT depend on an iteration hook or infer a stable session ID. Automatic capture SHALL remain a separate capability gated on verified app support; an on-demand checkpoint without a stable ID SHALL use the CLI's unattributed behavior.
 
 #### Scenario: Create without verified session identity
 - **WHEN** a user requests an on-demand checkpoint and no stable session ID is available
 - **THEN** the plugin creates it without `--session-id`, and history displays it as unattributed
+
+#### Scenario: Automatic capture is unavailable
+- **WHEN** automatic capture is disabled because its app completion event or stable session identity has not been verified
+- **THEN** the user can still explicitly request checkpoint creation and other supported on-demand actions
